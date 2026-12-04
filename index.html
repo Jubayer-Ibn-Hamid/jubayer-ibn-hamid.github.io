@@ -101,7 +101,6 @@
     .selected-papers-toggle,
     .all-papers-toggle,
     .notes-toggle,
-    .teaching-toggle,
     .blog-toggle {
       font-size: 14px;
       font-weight: 400;
@@ -110,7 +109,6 @@
     .selected-papers-toggle,
     .all-papers-toggle,
     .notes-toggle,
-    .teaching-toggle,
     .blog-toggle {
       display: block;
       width: fit-content;
@@ -124,7 +122,6 @@
     .selected-papers-toggle::-webkit-details-marker,
     .all-papers-toggle::-webkit-details-marker,
     .notes-toggle::-webkit-details-marker,
-    .teaching-toggle::-webkit-details-marker,
     .blog-toggle::-webkit-details-marker {
       display: none;
     }
@@ -132,7 +129,6 @@
     .selected-papers-toggle::before,
     .all-papers-toggle::before,
     .notes-toggle::before,
-    .teaching-toggle::before,
     .blog-toggle::before {
       content: "◆";
       display: inline-block;
@@ -147,7 +143,6 @@
     details[open] > .selected-papers-toggle::before,
     details[open] > .all-papers-toggle::before,
     details[open] > .notes-toggle::before,
-    details[open] > .teaching-toggle::before,
     details[open] > .blog-toggle::before {
       transform: rotate(45deg);
     }
@@ -156,7 +151,6 @@
       .selected-papers-toggle::before,
       .all-papers-toggle::before,
       .notes-toggle::before,
-      .teaching-toggle::before,
       .blog-toggle::before {
         transition: none;
       }
@@ -165,7 +159,6 @@
     .selected-papers-toggle:focus-visible,
     .all-papers-toggle:focus-visible,
     .notes-toggle:focus-visible,
-    .teaching-toggle:focus-visible,
     .blog-toggle:focus-visible {
       text-decoration: underline;
     }
@@ -174,7 +167,6 @@
       .selected-papers-toggle:hover,
       .all-papers-toggle:hover,
       .notes-toggle:hover,
-      .teaching-toggle:hover,
       .blog-toggle:hover {
         text-decoration: underline;
       }
@@ -183,7 +175,6 @@
     .selected-papers-table,
     .all-papers-table,
     .notes-table,
-    .teaching-table,
     .blog-table {
       width: 100%;
       border-collapse: separate;
@@ -198,7 +189,6 @@
     .selected-papers-disclosure[open],
     .all-papers-disclosure[open],
     .notes-disclosure[open],
-    .teaching-disclosure[open],
     .blog-disclosure[open] {
       margin-bottom: 30px;
     }
@@ -206,12 +196,17 @@
     .selected-papers-table td,
     .all-papers-table td,
     .notes-table td,
-    .teaching-table td,
     .blog-table td {
       border: 1px solid #999;
       padding: 8px;
       vertical-align: top;
       line-height: 1.25;
+    }
+
+    .selected-papers-table td:last-child {
+      width: 3em;
+      text-align: center;
+      vertical-align: middle;
     }
 
     .selected-papers-table a:hover,
@@ -220,8 +215,6 @@
     .all-papers-table a:focus,
     .notes-table a:hover,
     .notes-table a:focus,
-    .teaching-table a:hover,
-    .teaching-table a:focus,
     .blog-table a:hover,
     .blog-table a:focus {
       text-decoration: none;
@@ -230,7 +223,6 @@
     .selected-papers-table a:focus-visible,
     .all-papers-table a:focus-visible,
     .notes-table a:focus-visible,
-    .teaching-table a:focus-visible,
     .blog-table a:focus-visible {
       text-decoration: underline;
     }
@@ -239,7 +231,6 @@
       .selected-papers-table a:hover,
       .all-papers-table a:hover,
       .notes-table a:hover,
-      .teaching-table a:hover,
       .blog-table a:hover {
         text-decoration: underline;
       }
@@ -393,7 +384,6 @@
     body.dark-mode .selected-papers-toggle,
     body.dark-mode .all-papers-toggle,
     body.dark-mode .notes-toggle,
-    body.dark-mode .teaching-toggle,
     body.dark-mode .blog-toggle {
       color: #fff;
     }
@@ -401,7 +391,6 @@
     body.dark-mode .selected-papers-table,
     body.dark-mode .all-papers-table,
     body.dark-mode .notes-table,
-    body.dark-mode .teaching-table,
     body.dark-mode .blog-table {
       background-color: var(--dark-background, #090909);
     }
@@ -409,7 +398,6 @@
     body.dark-mode .selected-papers-table td,
     body.dark-mode .all-papers-table td,
     body.dark-mode .notes-table td,
-    body.dark-mode .teaching-table td,
     body.dark-mode .blog-table td {
       color: #fff;
       border-color: #555;
@@ -443,8 +431,7 @@
         </p>
         <p>
           I work in artificial intelligence and reinforcement learning.
-          My research centers on two questions: First, how can an agent use exploration and search within a fixed interaction budget to gather the information it needs to derive an effective policy afterward?
-          Second, how can an agent generate its own curriculum, through self-play or other forms of synthetic training, to solve a target problem?
+          My research focuses on problems in exploration, search, and synthetic RL.
         </p>
       </div>
     </div>
@@ -459,18 +446,21 @@
                 <strong class="paper-title-row"><a href="https://arxiv.org/abs/2606.23595">SPIRAL: Learning to Search and Aggregate.</a></strong>
                 <span class="paper-authors-row">Jubayer Ibn Hamid*, Ifdita Hasan Orney*, Michael Y. Li, Omar Shaikh, Yoonho Lee, Dorsa Sadigh, Chelsea Finn, Noah Goodman.</span>
               </td>
+              <td><a href="papers/spiral.pdf" aria-label="PDF of SPIRAL">pdf</a></td>
             </tr>
             <tr>
               <td>
                 <strong class="paper-title-row"><a href="https://arxiv.org/abs/2604.17654">Poly-EPO: Training Exploratory Reasoning Models.</a></strong>
                 <span class="paper-authors-row">Ifdita Hasan Orney*, Jubayer Ibn Hamid*, Shreya Ramanujam, Shirley Wu, Hengyuan Hu, Noah Goodman, Dorsa Sadigh, Chelsea Finn.</span>
               </td>
+              <td><a href="papers/polyepo.pdf" aria-label="PDF of Poly-EPO">pdf</a></td>
             </tr>
             <tr>
               <td>
                 <strong class="paper-title-row"><a href="https://arxiv.org/abs/2509.25424">Polychromic Objectives for Reinforcement Learning.</a></strong>
                 <span class="paper-authors-row">Jubayer Ibn Hamid*, Ifdita Hasan Orney*, Ellen Xu, Chelsea Finn, Dorsa Sadigh.</span>
               </td>
+              <td><a href="papers/polychromic.pdf" aria-label="PDF of Polychromic Objectives for Reinforcement Learning">pdf</a></td>
             </tr>
           </tbody>
         </table>
@@ -562,25 +552,6 @@
             </tr>
             <tr>
               <td><strong><a href="data/Trust_Region_Methods.pdf">Trust Region Optimization Methods.</a></strong></td>
-            </tr>
-          </tbody>
-        </table>
-      </details>
-      <details class="teaching-disclosure">
-        <summary class="teaching-toggle">Teaching</summary>
-        <table class="teaching-table">
-          <tbody>
-            <tr>
-              <td>
-                <strong><a href="https://cs224r.stanford.edu/spring_2025/" target="_blank" rel="noopener noreferrer">CS 224R - Deep Reinforcement Learning.</a></strong><br />
-                <i>Head CA. Spring, 2025.</i>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <strong><a href="https://cs229.stanford.edu" target="_blank" rel="noopener noreferrer">CS 229 - Machine Learning.</a></strong><br />
-                <i>CA. Winter, 2025.</i>
-              </td>
             </tr>
           </tbody>
         </table>
