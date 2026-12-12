@@ -7,12 +7,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="stylesheet" href="stylesheet.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&amp;display=swap" />
   <link rel="icon" href="./images/cayleygraph.png" />
 
   <style>
     :root {
-      --intro-link-font-size: clamp(0.7rem, 2.5vw, 0.875rem);
-      --diamond-marker-size: var(--intro-link-font-size);
+      --body-font-size: calc(14px - 0.5pt);
+      --small-font-size: calc(12px - 0.5pt);
+      --diamond-marker-size: calc(clamp(0.7rem, 2.5vw, 0.875rem) - 0.5pt);
+    }
+
+    body {
+      font-family: "Lato", sans-serif;
+      font-size: var(--body-font-size);
+      line-height: 1.55;
+    }
+
+    body * {
+      font-family: inherit;
     }
 
     /* Layout container for perfect left alignment across all sections */
@@ -81,7 +93,7 @@
     .section td,
     .section th,
     .section tr {
-      font-size: 14px;
+      font-size: var(--body-font-size);
     }
 
     .intro-section {
@@ -102,7 +114,7 @@
     .all-papers-toggle,
     .notes-toggle,
     .blog-toggle {
-      font-size: 14px;
+      font-size: var(--body-font-size);
       font-weight: 400;
     }
 
@@ -114,7 +126,7 @@
       width: fit-content;
       list-style: none;
       color: #002626;
-      line-height: 1.4;
+      line-height: 1.55;
       margin-bottom: 2px;
       cursor: pointer;
     }
@@ -129,7 +141,8 @@
     .selected-papers-toggle::before,
     .all-papers-toggle::before,
     .notes-toggle::before,
-    .blog-toggle::before {
+    .blog-toggle::before,
+    .profile-links a::before {
       content: "◆";
       display: inline-block;
       font-size: var(--diamond-marker-size);
@@ -200,7 +213,7 @@
       border: 1px solid #999;
       padding: 8px;
       vertical-align: top;
-      line-height: 1.25;
+      line-height: 1.4;
     }
 
     .selected-papers-table td:last-child {
@@ -286,20 +299,13 @@
       margin: 0;
     }
 
-    .intro-links {
-      margin: 32px 0 0;
-      color: #002626;
-      text-align: left;
-      white-space: nowrap;
-      font-size: var(--intro-link-font-size);
-    }
-
-    .intro-links .link-separator {
-      display: inline-block;
-      font-size: var(--diamond-marker-size);
-      line-height: 1;
-      vertical-align: 0.1em;
-      margin: 0 0.55rem;
+    .profile-links {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      margin-top: 48px;
+      line-height: 1.55;
     }
 
     .hero-bio {
@@ -315,7 +321,7 @@
 
     .site-footer p {
       margin: 0;
-      font-size: 12px;
+      font-size: var(--small-font-size);
     }
 
     .intro-section .hero-bio p {
@@ -328,10 +334,9 @@
       top: 16px;
       right: 20px;
       z-index: 1000;
-      font-size: 12px;
+      font-size: var(--small-font-size);
       color: #fff !important;
       -webkit-text-fill-color: #fff !important;
-      font-family: "Times New Roman", Times, serif;
       font-weight: 400 !important;
       text-decoration: none;
       cursor: pointer;
@@ -403,7 +408,6 @@
       border-color: #555;
     }
   </style>
-  <link rel="stylesheet" href="font-preview.css" />
 </head>
 
 <body>
@@ -566,15 +570,12 @@
           </tbody>
         </table>
       </details>
-      <p class="intro-links">
+      <nav class="profile-links" aria-label="Profiles and contact">
         <a href="https://arxiv.org/search/?searchtype=author&query=Hamid%2C+J+I">ArXiv</a>
-        <span class="link-separator" aria-hidden="true">◆</span>
         <a href="https://scholar.google.co.uk/citations?user=3G2EbP4AAAAJ&hl=en">Scholar</a>
-        <span class="link-separator" aria-hidden="true">◆</span>
         <a href="data/CV.pdf">CV</a>
-        <span class="link-separator" aria-hidden="true">◆</span>
         <a href="mailto:jubayer@stanford.edu">Email</a>
-      </p>
+      </nav>
     </div>
     <footer class="site-footer">
       <p>&copy; 2026 Jubayer Ibn Hamid</p>
