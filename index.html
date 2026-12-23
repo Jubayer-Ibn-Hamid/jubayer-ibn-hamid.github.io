@@ -599,15 +599,16 @@
     </footer>
   </div>
   <script>
-    // Choose either hero background image with equal probability on each page load
-    const useBlueHero = Math.random() < 0.5;
     document.body.style.setProperty('--dark-background', '#090909');
-    const heroBg = useBlueHero ? './images/blue.png' : './images/teal.png';
+    const heroImages = ['blue.png', 'teal.png', 'scattering.jpg'];
+    const heroBg = heroImages[Math.floor(Math.random() * heroImages.length)];
     const heroContainer = document.querySelector('.hero-banner .container');
-    heroContainer.style.backgroundImage = `url('${heroBg}')`;
-    heroContainer.style.backgroundSize = useBlueHero ? 'cover' : '82.5%';
-    heroContainer.style.backgroundPosition = useBlueHero ? 'center top' : '65% 60%';
-    heroContainer.style.backgroundRepeat = useBlueHero ? 'no-repeat' : 'repeat';
+    heroContainer.style.backgroundImage = `url('./images/${heroBg}')`;
+    if (heroBg === 'teal.png') {
+      heroContainer.style.backgroundSize = '82.5%';
+      heroContainer.style.backgroundPosition = '65% 60%';
+      heroContainer.style.backgroundRepeat = 'repeat';
+    }
   </script>
   <script>
     const toggle = document.getElementById('darkToggle');
