@@ -47,7 +47,7 @@
     --diag-dot-lo: #4f4f4f;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #000000; color: var(--ink); }
+  html, body { background: #000000; color: var(--ink); overflow-x: clip; }
   body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
   /* ---------- deep-ocean hero (Lato typography matching Blog I) ---------- */
@@ -308,24 +308,38 @@
 
   /* ---------- equations (KaTeX) ---------- */
   .eq-block {
-    position: relative;
+    display: grid;
+    grid-template-columns: 2.8em minmax(0, 1fr) 2.8em;
+    align-items: center;
     margin: 1.35em 0;
-    padding: .35em 2.8em .35em .4em;
-    overflow-x: auto;
-    overflow-y: hidden;
-    text-align: center;
     color: var(--ink);
   }
-  .eq-block.unnumbered { padding-right: .4em; }
+  .eq-block.unnumbered {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eq-math {
+    grid-column: 2;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    text-align: center;
+    padding: .35em .2em;
+    scrollbar-width: thin;
+  }
+  .eq-block.unnumbered .eq-math {
+    grid-column: 1;
+  }
   .eq-num {
-    position: absolute;
-    right: .15em;
-    top: 50%;
-    transform: translateY(-50%);
+    grid-column: 3;
+    justify-self: end;
+    white-space: nowrap;
+    padding-left: .6em;
     font: 400 .8rem/1 var(--sans);
     color: rgba(var(--gold-rgb), .75);
   }
-  .katex { font-size: 1.02em; color: var(--ink); }
+  .katex { font-size: 1.02em; color: var(--ink); white-space: nowrap; }
+  .katex .katex-html { white-space: nowrap; }
   .katex-display { margin: 0 !important; }
 
   /* ---------- example & operator callout cards ---------- */
@@ -376,6 +390,8 @@
     align-items: center;
     gap: 10px;
   }
+  .wt-scroll { width: 100%; }
+  .wt-swipe-hint { display: none; }
   .wt-canvas {
     position: relative;
     width: 100%;
@@ -555,6 +571,7 @@
     font: 400 .88rem/1.6 var(--sans); color: var(--muted);
   }
   .ref-list li { margin-bottom: 14px; padding-left: 68px; text-indent: -68px; scroll-margin-top: 48px; }
+  .ref-list a { overflow-wrap: anywhere; word-break: break-word; }
   .ref-tag { display: inline-block; width: 68px; text-indent: 0; font-family: var(--mono); font-size: .82rem; color: var(--gold); }
   details.bibtex {
     margin-top: 28px; background: var(--surface); border: 1px solid var(--line);
@@ -691,14 +708,90 @@
     .page { grid-template-columns: 160px minmax(0, 1fr); column-gap: 28px; padding: 80px 20px 120px; }
     .toc a { font-size: .86rem; gap: 8px; padding-left: 10px; }
     .toc ol ol a { padding-left: 20px; font-size: .82rem; }
-    .doc { font-size: 1rem; }
+    .doc { font-size: 1rem; line-height: 1.72; }
+  }
+  @media (max-width: 640px) {
+    .wt-topbar-mobile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px 2px;
+    }
+    .wt-swipe-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: 400 .68rem/1 var(--sans);
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    .wt-topbar-mobile .wt-op-tag {
+      position: static;
+      top: auto;
+      left: auto;
+    }
+    .wt-controls {
+      position: static;
+      top: auto;
+      right: auto;
+      padding: 0;
+    }
+    .wt-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .wt-canvas { min-width: 580px; }
+    .walkthrough.wt-mini .wt-canvas { min-width: 560px; }
+    .wt-lbl.math-sm { font-size: 11.8px; }
+    .wt-lbl.math-xs { font-size: 10.6px; }
+    .wt-lbl.math-xs-muted { font-size: 10px; }
+    .wt-lbl.math-gold { font-size: 11.4px; }
+    .wt-lbl.math-edge { font-size: 9.6px; }
+    .wt-lbl.round-tag { font-size: 8.5px; }
+    .wt-lbl.panel-note { font-size: 10px; }
+    .wt-footer { padding: 4px 14px 14px; }
+    .wt-narration { font-size: .86rem; line-height: 1.5; }
+    .walkthrough.wt-mini .wt-narration { font-size: .83rem; line-height: 1.46; }
+    .wt-legend { gap: 6px 14px; font-size: .8rem; }
   }
   @media (max-width: 560px) {
-    .page { grid-template-columns: 1fr; row-gap: 36px; }
-    .doc { grid-column: 1; }
-    .toc { position: static; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
-    .doc section { padding-bottom: 48px; }
-    .theme-toggle { top: 20px; right: 20px; }
+    .hero .content { padding: 64px 20px clamp(28px, 6vh, 52px); }
+    .hero-masthead { top: 16px; left: 18px; }
+    .authors { margin-top: 26px; gap: 7px; }
+    .author-row { gap: .3em 1.2em; }
+    .affiliation { margin-top: 22px; }
+    .rule { margin: 16px 0 16px; }
+    .page {
+      grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+      row-gap: 28px;
+      padding: 68px 18px 100px;
+    }
+    .doc { grid-column: 1; min-width: 0; }
+    .toc { position: static; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .doc section { padding-bottom: 44px; }
+    .doc section.sub { margin-top: 38px; }
+    .theme-toggle { top: 18px; right: 18px; }
+    .doc ol.op-list { margin-left: 1.25em; }
+    .walkthrough.wt-mini {
+      margin: 12px 0 4px -1.25em;
+      width: calc(100% + 1.25em);
+    }
+    .eq-block { grid-template-columns: minmax(0, 1fr) auto; }
+    .eq-math { grid-column: 1; padding: .3em .15em; }
+    .eq-num { grid-column: 2; padding-left: .65em; font-size: .78rem; }
+    .eq-math .katex { font-size: .88em; }
+    .doc p .katex, .doc p .katex .katex-html,
+    .doc li .katex, .doc li .katex .katex-html,
+    .wt-narration .katex, .wt-narration .katex .katex-html { white-space: normal; }
+    .doc p .katex, .doc li .katex { font-size: .95em; }
+    .example-box { padding: 14px 14px; }
+    .companion-card { padding: 14px 16px; gap: 12px; }
+    .ref-list li { padding-left: 0; text-indent: 0; }
+    .ref-tag { width: auto; margin-right: 6px; }
   }
   .reveal { opacity: 0; transform: translateY(22px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); }
   .reveal.in { opacity: 1; transform: none; }
@@ -800,7 +893,7 @@
       </p>
 
       <div class="eq-block unnumbered">
-        $$\bigl(\widehat{V},\; C,\; \pi_\theta,\; \pi_\phi,\; \mathcal{B},\; \mathcal{T}\bigr),$$
+        <div class="eq-math">$$\bigl(\widehat{V},\; C,\; \pi_\theta,\; \pi_\phi,\; \mathcal{B},\; \mathcal{T}\bigr),$$</div>
       </div>
 
       <p>where:</p>
@@ -814,10 +907,10 @@
         </li>
         <li>
           $\mathcal{B}$ is an experience buffer storing, for each node $u \in \mathcal{T}$, the sequence of experiences (and the context that each experience conditioned on) collected at $u$:
-          $$\mathcal{B}(u) = \bigl((c_{u,j},\; y_{u,j},\; r_{u,j})\bigr)_{j \in J_u}.$$
+          <div class="eq-block unnumbered"><div class="eq-math">$$\mathcal{B}(u) = \bigl((c_{u,j},\; y_{u,j},\; r_{u,j})\bigr)_{j \in J_u}.$$</div></div>
         </li>
         <li>
-          $\widehat{V}$ stores node-level evaluation statistics indexed by $(u, c)$, where $\widehat{V}(u, c)$ estimates the context-conditioned value under policy $\pi_\theta$: $V^{\pi_\theta}(x_u, c) := \mathbb{E}_{y \sim \pi_\theta(\cdot \mid x_u, c)}[r(x_u, y)]$ (or auxiliary rollout statistics needed for policy improvement).
+          $\widehat{V}$ stores node-level evaluation statistics indexed by $(u, c)$, where $\widehat{V}(u, c)$ estimates the context-conditioned value under policy $\pi_\theta$: $V^{\pi_\theta}(x_u, c) :=$ $\mathbb{E}_{y \sim \pi_\theta(\cdot \mid x_u, c)}[r(x_u, y)]$ (or auxiliary rollout statistics needed for policy improvement).
         </li>
         <li>
           $\pi_\theta$ and $\pi_\phi$ are the actor and synthesizer policies.
@@ -930,7 +1023,7 @@
       </p>
 
       <div class="eq-block unnumbered">
-        $$\mathbf{O}\bigl(\widehat{V}, C, \pi_\theta, \pi_\phi, \mathcal{B}, \mathcal{T}\bigr) \longmapsto \bigl(\widehat{V}', C', \pi'_\theta, \pi'_\phi, \mathcal{B}', \mathcal{T}'\bigr),$$
+        <div class="eq-math">$$\mathbf{O}\bigl(\widehat{V}, C, \pi_\theta, \pi_\phi, \mathcal{B}, \mathcal{T}\bigr) \longmapsto \bigl(\widehat{V}', C', \pi'_\theta, \pi'_\phi, \mathcal{B}', \mathcal{T}'\bigr),$$</div>
       </div>
 
       <p>
@@ -948,7 +1041,7 @@
         <ol class="op-list">
           <li>
             <strong>Rollout operator $z[u]$.</strong> Samples an attempt on problem $x_u$ conditioning on its current context $C(u)$ and appends the experience to the buffer $\mathcal{B}(u)$:
-            $$\mathcal{B}'(u) = \mathcal{B}(u) \mathbin{\Vert} \bigl((C(u),\, y,\, r(x_u, y))\bigr), \qquad y \sim \pi_\theta(\cdot \mid x_u, C(u)),$$
+            <div class="eq-block unnumbered"><div class="eq-math">$$\mathcal{B}'(u) = \mathcal{B}(u) \mathbin{\Vert} \bigl((C(u),\, y,\, r(x_u, y))\bigr), \qquad y \sim \pi_\theta(\cdot \mid x_u, C(u)),$$</div></div>
             where $\mathbin{\Vert}$ denotes sequence concatenation and $\mathcal{B}'(w) = \mathcal{B}(w)$ for all $w \neq u$. As a local operator, this only modifies the experience buffer.
             <div id="op-anim-z" class="walkthrough wt-mini" aria-label="Animation of rollout operator z[u]">
               <span class="wt-op-tag">Modifies $\mathcal{B}(u)$</span>
@@ -1004,7 +1097,7 @@
           </li>
           <li>
             <strong>Evaluation operator $e[u]$.</strong> Updates the value estimate $\widehat{V}'(u, C(u))$ using the corresponding experiences in $\mathcal{B}_{\mathrm{eval}}(u) \subseteq \mathcal{B}(u)$ collected under the current context $C(u)$ and policy $\pi_\theta$ immediately prior to its application (leaving $\widehat{V}'$ unchanged elsewhere). For example, a Monte Carlo evaluation operator sets
-            $$\widehat{V}'(u, C(u)) = \frac{1}{|\mathcal{B}_{\mathrm{eval}}(u)|} \sum_{(C(u),\, y,\, r) \in \mathcal{B}_{\mathrm{eval}}(u)} r.$$
+            <div class="eq-block unnumbered"><div class="eq-math">$$\widehat{V}'(u, C(u)) = \frac{1}{|\mathcal{B}_{\mathrm{eval}}(u)|} \sum_{(C(u),\, y,\, r) \in \mathcal{B}_{\mathrm{eval}}(u)} r.$$</div></div>
             More generally, $e[u]$ computes any value estimate (such as Bellman backups or variance statistics) required by the algorithm.
             <div id="op-anim-e" class="walkthrough wt-mini" aria-label="Animation of evaluation operator e[u]">
               <span class="wt-op-tag">Modifies $\widehat{V}(u, C(u))$</span>
@@ -1059,7 +1152,7 @@
           </li>
           <li>
             <strong>Synthesis operator $p_{\bar{\mathcal{S}}}[u \to v]$.</strong> Expands $\mathcal{T}$ to $\mathcal{T}'$ by adding a new child node $v$ and a directed edge $u \to v$. The node $v$ is initialized with a problem and context sampled from the synthesizer:
-            $$\bigl(x_v,\, C'(v)\bigr) \sim \pi_\phi\!\left(\cdot \;\Big|\; \bar{\mathcal{S}}\bigl(\{(x_w, C(w), \mathcal{B}(w)) : w \in \mathrm{anc}(u) \cup \{u\}\}\bigr)\right),$$
+            <div class="eq-block unnumbered"><div class="eq-math">$$\bigl(x_v,\, C'(v)\bigr) \sim \pi_\phi\!\left(\cdot \;\Big|\; \bar{\mathcal{S}}\bigl(\{(x_w, C(w), \mathcal{B}(w)) : w \in \mathrm{anc}(u) \cup \{u\}\}\bigr)\right),$$</div></div>
             where $\mathrm{anc}(u)$ denotes the ancestors of $u$ in $\mathcal{T}$ and $\bar{\mathcal{S}}$ selects relevant problems, contexts, and experiences along the path to $u$ that the synthesizer can condition on. Notice that $p_{\bar{\mathcal{S}}}$ allows flexible conditioning along the entire ancestor path, whereas <span class="alg">Scatter*</span> conditions only on one prior attempt on the target problem. Although $p_{\bar{\mathcal{S}}}$ adds a new node and edge to $\mathcal{T}$, all other nodes, contexts, and buffers remain unchanged.
             <div id="op-anim-p" class="walkthrough wt-mini" aria-label="Animation of synthesis operator p[u -> v]">
               <span class="wt-op-tag">Modifies $\mathcal{T}$</span>
@@ -1120,7 +1213,7 @@
           </li>
           <li>
             <strong>Contextual backup operator $c_{\mathcal{S}}[u; M]$.</strong> Backs up experiences from a non-empty collection of source nodes $M \subseteq \mathcal{T}$ to update the conditioning context at node $u$ in place:
-            $$C'(u) = C(u) \oplus \mathcal{S}\!\left(\bigl((x_v, \mathcal{B}(v))\bigr)_{v \in M}\right),$$
+            <div class="eq-block unnumbered"><div class="eq-math">$$C'(u) = C(u) \oplus \mathcal{S}\!\left(\bigl((x_v, \mathcal{B}(v))\bigr)_{v \in M}\right),$$</div></div>
             with $C'(w) = C(w)$ for all $w \neq u$. Here $\mathcal{S}$ selects experiences from the buffers of $M$, and $\oplus$ denotes a context-update rule (such as concatenation, summarization, or replacement relative to a base context). Just as a Bellman backup <a class="cite" href="#ref-SB23">[SB23]</a> reads child value estimates to update $\widehat{V}(u)$ locally, contextual backup reads child buffers to update $C(u)$ locally; it backs up concrete experiences rather than scalar values while retaining all previous experiences and evaluations in $\mathcal{B}(u)$ and $\widehat{V}(u, \cdot)$.
             <div id="op-anim-c" class="walkthrough wt-mini" aria-label="Animation of contextual backup operator c[u; M]">
               <span class="wt-op-tag">Modifies $C(u)$</span>
@@ -1211,7 +1304,7 @@
             A GRPO update <a class="cite" href="#ref-SWZ24">[SWZ+24]</a> over training problems $x_1, \ldots, x_M$ is represented by
           </p>
           <div class="eq-block unnumbered">
-            $$\mathbf{U}_{\mathrm{GRPO}} := i_\theta^{\mathrm{GRPO}} \prod_{m=1}^{M} e[u_m]\, z[u_m]^N,$$
+            <div class="eq-math">$$\mathbf{U}_{\mathrm{GRPO}} := i_\theta^{\mathrm{GRPO}} \prod_{m=1}^{M} e[u_m]\, z[u_m]^N,$$</div>
           </div>
           <p>
             where each root node $u_m$ has problem $x_m$ and empty context $C(u_m) = \varnothing$. Here $e[u_m]\, z[u_m]^N$ samples $N$ rollouts on $x_m$ and computes their mean reward $\widehat{V}(u_m, \varnothing)$ as the group-relative baseline. Neither synthesis nor contextual backup is used.
@@ -1224,7 +1317,7 @@
             Sequential-Parallel-Aggregative Reinforcement Learning (SPIRAL) <a class="cite" href="#ref-HOL26">[HOL+26]</a> can be represented as
           </p>
           <div class="eq-block unnumbered">
-            $$\mathbf{U}_{\mathrm{SPIRAL}} := i_\theta^{\mathrm{SPIRAL}} \prod_{m=1}^{M} \left[\left(\prod_{k=1}^{K} e[u_m]\, z[u_m]^{N_2}\, c_{\mathcal{S}_{m,k}}[u_m; u_m]\right) z[u_m]^{N_1}\right],$$
+            <div class="eq-math">$$\mathbf{U}_{\mathrm{SPIRAL}} := i_\theta^{\mathrm{SPIRAL}} \prod_{m=1}^{M} \left[\left(\prod_{k=1}^{K} e[u_m]\, z[u_m]^{N_2}\, c_{\mathcal{S}_{m,k}}[u_m; u_m]\right) z[u_m]^{N_1}\right],$$</div>
           </div>
           <p>
             where $u_m$ is the root node for $x_m$ with $C(u_m) = \varnothing$. First, $z[u_m]^{N_1}$ collects $N_1$ initial search traces under the empty context. For each $k \in [K]$, the self-backup $c_{\mathcal{S}_{m,k}}[u_m; u_m]$ selects the $k$-th distinct subset of $n$ initial traces (filtered from the $c = \varnothing$ entries of $\mathcal{B}(u_m)$) and sets $C(u_m)$ via replacement, after which $e[u_m]\, z[u_m]^{N_2}$ samples $N_2$ aggregation traces and records $\widehat{V}(u_m, C(u_m))$. Because $\mathcal{B}(u_m)$ and $\widehat{V}(u_m, \cdot)$ index by context, all $K$ aggregation groups are stored independently for $i_\theta^{\mathrm{SPIRAL}}$, which updates $\pi_\theta$ using set RL on the initial traces and standard RL on the aggregation traces. Unlike GRPO, SPIRAL exploits contextual backup, though still without a synthesizer.
@@ -1244,7 +1337,7 @@
       </p>
 
       <div id="eq-1" class="eq-block">
-        $$\mathbf{S}_{\mathrm{scatteral}}[u] := i_{\theta,\phi}\, \mathbf{O}_{\mathrm{search}}[u].$$
+        <div class="eq-math">$$\mathbf{S}_{\mathrm{scatteral}}[u] := i_{\theta,\phi}\, \mathbf{O}_{\mathrm{search}}[u].$$</div>
         <span class="eq-num">(1)</span>
       </div>
 
@@ -1261,7 +1354,7 @@
         </p>
 
         <div id="eq-2" class="eq-block">
-          $$\mathbf{O}_{\mathrm{search}}[u] := \underbrace{e[u]\,z[u]^{\ell}}_{\substack{\text{Reattempt}\\\text{target}}}\; \underbrace{c_{\mathcal{S}}[u; v]}_{\substack{\text{Backup}\\\text{experiences}}}\; \underbrace{e[v]\,z[v]^{N}}_{\substack{\text{Attempt}\\\text{synthetic problem}}}\; \underbrace{p_{\bar{\mathcal{S}}}[u \to v]}_{\substack{\text{Synthesize}\\\text{problem}}}\; \underbrace{e[u]\,z[u]^{m}}_{\substack{\text{Initial attempts}\\\text{on target}}}.$$
+          <div class="eq-math">$$\mathbf{O}_{\mathrm{search}}[u] := \underbrace{e[u]\,z[u]^{\ell}}_{\substack{\text{Reattempt}\\\text{target}}}\; \underbrace{c_{\mathcal{S}}[u; v]}_{\substack{\text{Backup}\\\text{experiences}}}\; \underbrace{e[v]\,z[v]^{N}}_{\substack{\text{Attempt}\\\text{synthetic problem}}}\; \underbrace{p_{\bar{\mathcal{S}}}[u \to v]}_{\substack{\text{Synthesize}\\\text{problem}}}\; \underbrace{e[u]\,z[u]^{m}}_{\substack{\text{Initial attempts}\\\text{on target}}}.$$</div>
           <span class="eq-num">(2)</span>
         </div>
 
@@ -1279,7 +1372,7 @@
         </p>
 
         <div id="eq-3" class="eq-block">
-          $$\mathbf{O}_{\mathrm{search}}[u] := e[u]\,z[u]^{\ell}\, c_{\mathcal{S}}[u; v_{1:K}] \prod_{j=1}^{K} \bigl(e[v_j]\,z[v_j]^{N}\, p_{\bar{\mathcal{S}}}[u \to v_j]\bigr)\, e[u]\,z[u]^{m}.$$
+          <div class="eq-math">$$\mathbf{O}_{\mathrm{search}}[u] := e[u]\,z[u]^{\ell}\, c_{\mathcal{S}}[u; v_{1:K}] \prod_{j=1}^{K} \bigl(e[v_j]\,z[v_j]^{N}\, p_{\bar{\mathcal{S}}}[u \to v_j]\bigr)\, e[u]\,z[u]^{m}.$$</div>
           <span class="eq-num">(3)</span>
         </div>
 
@@ -1388,7 +1481,7 @@
               <div class="wt-lbl wt-step math-gold" data-at="3" style="left: 62.2%; top: 38.0%;">$c_{\mathcal{S}}$</div>
               <div class="wt-lbl wt-step math-sm" data-at="3" style="left: 68.8%; top: 56.5%;">$u,\, C'(u)$</div>
 
-              <div class="wt-lbl wt-step math-xs-muted" data-at="4" style="left: 82.6%; top: 18.5%;">$e[u]\, z[u]^\ell$</div>
+              <div class="wt-lbl wt-step math-xs-muted" data-at="4" style="left: 82.6%; top: 21.5%;">$e[u]\, z[u]^\ell$</div>
             </div>
 
             <div class="wt-footer">
@@ -1410,7 +1503,7 @@
         </p>
 
         <div class="eq-block unnumbered">
-          $$\mathbf{X}_0[u] := e[u]\,z[u]^{N_u},$$
+          <div class="eq-math">$$\mathbf{X}_0[u] := e[u]\,z[u]^{N_u},$$</div>
         </div>
 
         <p>
@@ -1418,7 +1511,7 @@
         </p>
 
         <div class="eq-block unnumbered">
-          $$\mathbf{X}_d[u] := e[u]\,z[u]^{N_u}\, c_{\mathcal{S}}[u; v_{1:K_u}] \prod_{j=1}^{K_u} \bigl(\mathbf{X}_{d_j}[v_j]^{n_j}\, p_{\bar{\mathcal{S}}}[u \to v_j]\bigr)\, e[u]\,z[u]^{m_u},$$
+          <div class="eq-math">$$\mathbf{X}_d[u] := e[u]\,z[u]^{N_u}\, c_{\mathcal{S}}[u; v_{1:K_u}] \prod_{j=1}^{K_u} \bigl(\mathbf{X}_{d_j}[v_j]^{n_j}\, p_{\bar{\mathcal{S}}}[u \to v_j]\bigr)\, e[u]\,z[u]^{m_u},$$</div>
         </div>
 
         <p>
@@ -1430,7 +1523,7 @@
         </p>
 
         <div id="eq-4" class="eq-block">
-          $$\mathbf{O}_{\mathrm{search}}[u] := \mathbf{X}_d[u]^n.$$
+          <div class="eq-math">$$\mathbf{O}_{\mathrm{search}}[u] := \mathbf{X}_d[u]^n.$$</div>
           <span class="eq-num">(4)</span>
         </div>
 
@@ -1604,7 +1697,7 @@
       </p>
 
       <div id="eq-5" class="eq-block">
-        $$\mathcal{J}_{\mathrm{Scatteral}}^{\mathbf{O}}(\theta, \phi) := \mathbb{E}_{x \sim \mathcal{D}}\; \mathbb{E}_{c \sim P_{\theta,\phi}^{\mathbf{O}}(\cdot \mid x)} \bigl[ V^{\pi_\theta}(x, c) \bigr].$$
+        <div class="eq-math">$$\mathcal{J}_{\mathrm{Scatteral}}^{\mathbf{O}}(\theta, \phi) := \mathbb{E}_{x \sim \mathcal{D}}\; \mathbb{E}_{c \sim P_{\theta,\phi}^{\mathbf{O}}(\cdot \mid x)} \bigl[ V^{\pi_\theta}(x, c) \bigr].$$</div>
         <span class="eq-num">(5)</span>
       </div>
 
@@ -1786,6 +1879,30 @@
   function initWalkthrough(rootId, steps) {
     const box = document.getElementById(rootId);
     if (!box) return;
+    // Wrap canvas in horizontal-scroll container & group mobile top bar cleanly
+    const canvasEl = box.querySelector('.wt-canvas');
+    if (canvasEl && !canvasEl.parentElement.classList.contains('wt-scroll')) {
+      const scroller = document.createElement('div');
+      scroller.className = 'wt-scroll';
+      canvasEl.parentNode.insertBefore(scroller, canvasEl);
+      scroller.appendChild(canvasEl);
+    }
+    const ctrlEl = box.querySelector('.wt-controls');
+    if (ctrlEl && !ctrlEl.parentElement.classList.contains('wt-topbar-mobile')) {
+      const bar = document.createElement('div');
+      bar.className = 'wt-topbar-mobile';
+      const opTag = box.querySelector(':scope > .wt-op-tag');
+      ctrlEl.parentNode.insertBefore(bar, ctrlEl);
+      if (opTag) {
+        bar.appendChild(opTag);
+      } else {
+        const hint = document.createElement('span');
+        hint.className = 'wt-swipe-hint';
+        hint.textContent = 'Swipe diagram \u2192';
+        bar.appendChild(hint);
+      }
+      bar.appendChild(ctrlEl);
+    }
     const items = [...box.querySelectorAll('.wt-step')];
     const dots = [...box.querySelectorAll('.wt-dot')];
     const footer = box.querySelector('.wt-footer');
