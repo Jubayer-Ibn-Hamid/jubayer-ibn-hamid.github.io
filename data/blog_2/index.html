@@ -421,6 +421,10 @@
     transition: opacity .55s var(--ease), transform .55s var(--ease);
   }
   .wt-lbl.wt-step.shown { opacity: 1; transform: translate(-50%, -50%); }
+  .wt-lbl.align-left { transform: translate(0, -50%); }
+  .wt-lbl.align-left.wt-step { transform: translate(0, calc(-50% + 5px)); }
+  .wt-lbl.align-left.wt-step.shown { opacity: 1; transform: translate(0, -50%); }
+  .wt-lbl.wt-step.shown.is-dim { opacity: 0.62; }
   .draw-path {
     stroke-dasharray: 480;
     stroke-dashoffset: 480;
@@ -429,6 +433,24 @@
   .draw-path.shown { stroke-dashoffset: 0; }
   .draw-dashed { opacity: 0; transition: opacity .6s var(--ease); }
   .draw-dashed.shown { opacity: 1; }
+  .oz-buf-rect {
+    width: 180px;
+    transition: width .65s var(--ease), stroke .45s ease, stroke-width .45s ease;
+  }
+  .oz-buf-rect.expanded {
+    width: 272px;
+    stroke: var(--gold);
+    stroke-width: 1.45;
+  }
+  .oc-ctx-rect {
+    width: 68px;
+    transition: width .65s var(--ease), stroke .45s ease, stroke-width .45s ease;
+  }
+  .oc-ctx-rect.expanded {
+    width: 150px;
+    stroke: var(--gold);
+    stroke-width: 1.45;
+  }
 
   .wt-lbl.math-sm { font-size: 13.5px; color: #f0eee9; }
   .wt-lbl.math-sm .katex { color: #f0eee9; }
@@ -454,6 +476,13 @@
     color: var(--muted);
   }
   .wt-lbl.panel-note .katex { color: var(--ink); }
+  .wt-lbl.tag-unchanged {
+    font: 400 10.6px/1 var(--sans);
+    color: #6ea68a;
+  }
+  html[data-theme="light"] .wt-lbl.tag-unchanged {
+    color: #3d6b54;
+  }
 
   /* ---------- compact inline operator animations ---------- */
   .doc ol.op-list { margin: 1em 0 1.4em 1.45em; }
@@ -885,11 +914,28 @@
       <h2><span class="num">1</span>Operators &amp; Search State</h2>
 
       <p>
-        We now present a general formulation of scatteral reinforcement learning in the operator language of Silver &amp; Barreto <a class="cite" href="#ref-SB23">[SB23]</a>. Expressing search and learning procedures as compositions of elementary operators lets us characterize algorithms by which operators they employ and the order in which they apply them, situating <span class="alg">Scatter*</span> alongside standard RL and search methods within a unified framework.
+        In classical reinforcement learning, simulation-based search methods such as Monte Carlo tree search and Dyna <a class="cite" href="#ref-Sut90">[Sut90]</a> improve an agent&rsquo;s decisions through lookahead. As formalized in the operator framework of Silver &amp; Barreto <a class="cite" href="#ref-SB23">[SB23]</a>, these methods act on a search state consisting of a policy and a value function over the states of a single Markov decision process (MDP): lookahead operators simulate trajectories under the MDP&rsquo;s transition dynamics, backup operators (such as Monte Carlo or Bellman backups) aggregate downstream returns into scalar value estimates $\widehat{V}(s) \in \mathbb{R}$, and policy improvement updates the policy from $\widehat{V}$.
       </p>
 
       <p>
-        Operators act on search states of the form
+        When applied to hard reasoning and scientific discovery problems, however, classical simulation-based search faces two structural limitations:
+      </p>
+
+      <ol>
+        <li>
+          <strong>Search is confined to a single MDP.</strong> Classical lookahead only visits states reachable by executing actions within the target MDP under its fixed transition dynamics. On a difficult problem $x$ with sparse, terminal rewards, every trajectory sampled by the current policy $\pi_\theta$ may receive reward $0$. Simulating deeper or wider within that same MDP then produces zero reward variation and no signal for value estimation or policy improvement. Unlike a human researcher who steps outside a stalled problem to test a special case, isolate an auxiliary lemma, or relax a constraint, classical search has no operator for constructing and exploring auxiliary problems where informative reward signals are accessible.
+        </li>
+        <li>
+          <strong>Backups propagate only scalar values.</strong> In classical tree search within a single MDP, a child node $s'$ is reached by taking a specific action $a$ at its parent state $s$, so backing up a scalar value estimate $\widehat{V}(s') \in \mathbb{R}$ directly ranks candidate actions at $s$. Once search branches into an auxiliary problem $x_v$, however, $x_v$ is not an action available inside the parent problem $x_u$: knowing only a scalar summary such as $\widehat{V}(v) = 0.8$ gives the policy no actionable guidance on how to act in $x_u$. In reasoning and algorithm discovery, the transferable lesson (such as a proof technique, counterexample, or optimization subroutine) resides in the trajectories themselves and is lost if backup compresses downstream rollouts into a single number.
+        </li>
+      </ol>
+
+      <p>
+        Overcoming these two limitations requires extending classical simulation-based search along two axes: (i) expanding lookahead from state transitions within one MDP to a directed tree of synthesized problems $\mathcal{T}$ proposed by a synthesizer policy $\pi_\phi$, and (ii) complementing scalar value estimates $\widehat{V}$ with a contextual backup operation that propagates selected <em>experiences</em> instead of only scalar values, feeding findings from downstream buffers $\mathcal{B}$ directly into a node&rsquo;s conditioning context $C$ to inform $\pi_\theta(\cdot \mid x_u, C(u))$. Expressing both extensions as elementary operators lets us characterize search and RL algorithms by which operators they compose and in what order, situating <span class="alg">Scatter*</span> alongside standard RL and search methods within a single unified framework.
+      </p>
+
+      <p>
+        Concretely, operators act on search states of the form
       </p>
 
       <div class="eq-block unnumbered">
@@ -953,38 +999,22 @@
               <line class="wt-step draw-path" data-at="0" x1="68" y1="119" x2="134" y2="78" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#s-arr-ink)"/>
               <line class="wt-step draw-path" data-at="0" x1="68" y1="130" x2="171" y2="173" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#s-arr-ink)"/>
 
-              <rect class="wt-step" data-at="0" x="138" y="64" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.5"/>
+              <rect class="wt-step" data-at="0" x="138" y="64" width="20" height="20" rx="2.2" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.5"/>
               <line class="wt-step draw-path" data-at="0" x1="160" y1="70" x2="212" y2="48" stroke="var(--diag-stroke-soft)" stroke-width="1.25" marker-end="url(#s-arr-soft)"/>
               <line class="wt-step draw-path" data-at="0" x1="160" y1="76" x2="212" y2="85" stroke="var(--diag-stroke-soft)" stroke-width="1.25" marker-end="url(#s-arr-soft)"/>
 
-              <rect class="wt-step" data-at="0" x="216" y="36" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.4"/>
-              <rect class="wt-step" data-at="0" x="216" y="78" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.4"/>
+              <rect class="wt-step" data-at="0" x="216" y="36" width="18" height="18" rx="2" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.4"/>
+              <rect class="wt-step" data-at="0" x="216" y="78" width="18" height="18" rx="2" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.4"/>
 
-              <rect class="wt-step" data-at="0" x="176" y="166" width="22" height="22" rx="2.4" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.55"/>
+              <rect class="wt-step" data-at="0" x="176" y="166" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.55"/>
 
-              <!-- Step 1: Zoom into node u -> Node Inspector card -->
-              <rect class="wt-step" data-at="1" x="171" y="161" width="32" height="32" rx="5.5" fill="rgba(var(--gold-rgb),0.14)" stroke="var(--gold)" stroke-width="1.4"/>
-              <line class="wt-step draw-dashed" data-at="1" x1="204" y1="165" x2="324" y2="38" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="4 3"/>
-              <line class="wt-step draw-dashed" data-at="1" x1="204" y1="189" x2="324" y2="230" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="4 3"/>
-
-              <rect class="wt-step" data-at="1" x="326" y="34" width="328" height="200" rx="9" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.35"/>
-              <line class="wt-step" data-at="1" x1="326" y1="67" x2="654" y2="67" stroke="var(--diag-faint)" stroke-width="1"/>
-
-              <!-- Step 2: Context map C(u) -->
-              <rect class="wt-step" data-at="2" x="340" y="76" width="300" height="40" rx="6" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1"/>
-              <rect class="wt-step" data-at="2" x="340" y="76" width="3.5" height="40" rx="1.5" fill="var(--gold)"/>
-
-              <!-- Step 3: Experience buffer B(u) -->
-              <rect class="wt-step" data-at="3" x="340" y="124" width="300" height="44" rx="6" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1"/>
-              <rect class="wt-step" data-at="3" x="340" y="124" width="3.5" height="44" rx="1.5" fill="var(--gold)"/>
-              <circle class="wt-step" data-at="3" cx="420" cy="146" r="3.4" fill="var(--diag-dot-hi)"/>
-              <circle class="wt-step" data-at="3" cx="433" cy="146" r="3.4" fill="var(--diag-dot-hi)"/>
-              <circle class="wt-step" data-at="3" cx="446" cy="146" r="3.4" fill="var(--gold)"/>
-
-              <!-- Step 4: Evaluation statistics V_hat(u, c) -->
-              <line class="wt-step" data-at="4" x1="433" y1="168" x2="433" y2="177" stroke="var(--gold)" stroke-width="1.3" marker-end="url(#s-arr-gold)"/>
-              <rect class="wt-step" data-at="4" x="340" y="180" width="300" height="42" rx="6" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1"/>
-              <rect class="wt-step" data-at="4" x="340" y="180" width="3.5" height="42" rx="1.5" fill="var(--gold)"/>
+              <!-- Step 1: Highlight node u and open its mathematical state definition u |-> { ... } -->
+              <rect class="wt-step" data-at="1" x="176" y="166" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.8"/>
+              <line class="wt-step" data-at="1" x1="274" y1="30" x2="274" y2="236" stroke="var(--diag-faint)" stroke-width="1" stroke-dasharray="3 4"/>
+              <rect class="wt-step" data-at="1" x="298" y="137" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.7"/>
+              <line class="wt-step" data-at="1" x1="327" y1="144" x2="327" y2="152" stroke="var(--gold)" stroke-width="1.4" stroke-linecap="round"/>
+              <line class="wt-step draw-path" data-at="1" x1="327" y1="148" x2="348" y2="148" stroke="var(--gold)" stroke-width="1.4" marker-end="url(#s-arr-gold)"/>
+              <path class="wt-step" data-at="1" d="M 372 64 C 362 64, 362 72, 362 84 L 362 132 C 362 143, 359 148, 353 148 C 359 148, 362 153, 362 164 L 362 212 C 362 224, 362 232, 372 232" fill="none" stroke="var(--gold)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
 
             <!-- Outside KaTeX labels -->
@@ -994,19 +1024,22 @@
             <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 21.8%; top: 18.8%;">$v_1$</div>
             <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 37.6%; top: 17.0%;">$v_{1,1}$</div>
             <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 37.6%; top: 33.0%;">$v_{1,2}$</div>
-            <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 27.5%; top: 79.0%;">$u$</div>
+            <div class="wt-lbl wt-step math-xs" data-at="0" data-until="0" style="left: 27.5%; top: 79.0%;">$u$</div>
+            <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 27.5%; top: 79.0%;">$u$</div>
 
-            <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 55.6%; top: 19.2%;">Node $u \in \mathcal{T}$</div>
-            <div class="wt-lbl wt-step math-xs" data-at="1" style="left: 87.2%; top: 19.2%;">Problem $x_u$</div>
+            <div class="wt-lbl wt-step round-tag gold align-left" data-at="1" style="left: 43.8%; top: 10.5%;">State at node $u \in \mathcal{T}$</div>
+            <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 45.4%; top: 67.5%;">$u$</div>
+            <div class="wt-lbl wt-step math-gold align-left" data-at="1" style="left: 56.5%; top: 30.3%;">$x_u$</div>
+            <div class="wt-lbl wt-step panel-note align-left" data-at="1" style="left: 66.8%; top: 30.3%;">reward-compatible problem</div>
 
-            <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 54.4%; top: 36.4%;">$C(u)$</div>
-            <div class="wt-lbl wt-step panel-note" data-at="2" style="left: 77.6%; top: 36.4%;">conditioning context (init $\varnothing$)</div>
+            <div class="wt-lbl wt-step math-gold align-left" data-at="2" style="left: 56.5%; top: 47.0%;">$C(u)$</div>
+            <div class="wt-lbl wt-step panel-note align-left" data-at="2" style="left: 66.8%; top: 47.0%;">conditioning context (init $\varnothing$)</div>
 
-            <div class="wt-lbl wt-step math-gold" data-at="3" style="left: 54.4%; top: 55.3%;">$\mathcal{B}(u)$</div>
-            <div class="wt-lbl wt-step math-xs" data-at="3" style="left: 80.2%; top: 55.3%;">$((c_{u,j}, y_{u,j}, r_{u,j}))_{j \in J_u}$</div>
+            <div class="wt-lbl wt-step math-gold align-left" data-at="3" style="left: 56.5%; top: 63.6%;">$\mathcal{B}(u)$</div>
+            <div class="wt-lbl wt-step panel-note align-left" data-at="3" style="left: 66.8%; top: 63.6%;">rollouts $((c_{u,j}, y_{u,j}, r_{u,j}))_{j \in J_u}$</div>
 
-            <div class="wt-lbl wt-step math-gold" data-at="4" style="left: 55.8%; top: 76.1%;">$\widehat{V}(u, c)$</div>
-            <div class="wt-lbl wt-step math-xs" data-at="4" style="left: 79.5%; top: 76.1%;">$\approx V^{\pi_\theta}(x_u, c)$</div>
+            <div class="wt-lbl wt-step math-gold align-left" data-at="4" style="left: 56.5%; top: 81.1%;">$\widehat{V}(u, c)$</div>
+            <div class="wt-lbl wt-step panel-note align-left" data-at="4" style="left: 66.8%; top: 81.1%;">value estimate under $\pi_\theta$ ($\approx V^{\pi_\theta}(x_u, c)$)</div>
           </div>
 
           <div class="wt-footer">
@@ -1066,31 +1099,29 @@
                       <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--gold)"/>
                     </marker>
                   </defs>
-                  <!-- Step 0: Node u and existing buffer tray -->
-                  <rect class="wt-step" data-at="0" x="50" y="70" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.6"/>
-                  <rect class="wt-step" data-at="0" x="332" y="58" width="290" height="46" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1.1"/>
-                  <rect class="wt-step" data-at="0" x="342" y="67" width="110" height="28" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
+                  <!-- Step 0: Node u and single expanding buffer B(u) -->
+                  <rect class="wt-step" data-at="0" x="36" y="70" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.6"/>
+                  <rect class="oz-buf-rect" data-expand-at="2" x="286" y="60" width="180" height="42" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1.2"/>
 
                   <!-- Step 1: Sample rollout y, r -->
-                  <line class="wt-step draw-path" data-at="1" x1="75" y1="81" x2="218" y2="81" stroke="var(--diag-stroke)" stroke-width="1.4" marker-end="url(#oz-arr-ink)"/>
-                  <circle class="wt-step" data-at="1" cx="228" cy="81" r="6" fill="var(--gold)"/>
+                  <line class="wt-step draw-path" data-at="1" x1="61" y1="81" x2="180" y2="81" stroke="var(--diag-stroke)" stroke-width="1.4" marker-end="url(#oz-arr-ink)"/>
+                  <circle class="wt-step" data-at="1" cx="190" cy="81" r="6" fill="var(--gold)"/>
 
-                  <!-- Step 2: Append (C(u), y, r) into B'(u) via concave dotted drop-in arc -->
-                  <path class="wt-step draw-dashed" data-at="2" d="M 233 74 Q 378 14 518 63" fill="none" stroke="var(--gold)" stroke-width="1.65" stroke-dasharray="2.5 3.5" stroke-linecap="round" marker-end="url(#oz-arr-gold)"/>
-                  <rect class="wt-step" data-at="2" x="462" y="67" width="150" height="28" rx="4.5" fill="rgba(var(--gold-rgb),0.14)" stroke="var(--gold)" stroke-width="1.4"/>
+                  <!-- Step 2: Append (C(u), y, r) into the same expanded buffer B'(u) via concave dotted drop-in arc -->
+                  <path class="wt-step draw-dashed" data-at="2" d="M 195 74 Q 350 10 504 56" fill="none" stroke="var(--gold)" stroke-width="1.65" stroke-dasharray="2.5 3.5" stroke-linecap="round" marker-end="url(#oz-arr-gold)"/>
                 </svg>
 
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 9.2%; top: 34.5%;">$u,\, C(u)$</div>
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 9.2%; top: 67.5%;">$x_u$</div>
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 60.2%; top: 76.5%;">$\mathcal{B}(u)$</div>
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 60.2%; top: 50.0%;">$\dots,\; (c_1, y_1, r_1)$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 7.1%; top: 34.5%;">$u,\, C(u)$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 7.1%; top: 67.5%;">$x_u$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" data-until="1" style="left: 57.0%; top: 78.0%;">$\mathcal{B}(u)$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 57.0%; top: 50.0%; font-size: 12px;">$(c_1, y_1, r_1), \ldots, (c_N, y_N, r_N)$</div>
 
-                <div class="wt-lbl wt-step math-edge" data-at="1" style="left: 23.2%; top: 38.0%;">$\pi_\theta(\cdot \mid x_u, C(u))$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 34.5%; top: 67.5%;">$y,\, r(x_u, y)$</div>
+                <div class="wt-lbl wt-step math-edge" data-at="1" style="left: 18.4%; top: 38.0%;">$\pi_\theta(\cdot \mid x_u, C(u))$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 28.8%; top: 67.5%;">$y,\, r(x_u, y)$</div>
 
-                <div class="wt-lbl wt-step round-tag gold" data-at="2" style="left: 56.5%; top: 18.0%;">append</div>
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 81.4%; top: 50.0%;">$(C(u),\, y,\, r)$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 81.4%; top: 76.5%;">$\mathcal{B}'(u)$</div>
+                <div class="wt-lbl wt-step round-tag gold" data-at="2" style="left: 53.0%; top: 15.5%;">append</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 75.6%; top: 50.0%; font-size: 12px;">$,\; (C(u),\, y,\, r)$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 63.9%; top: 78.0%;">$\mathcal{B}'(u)$</div>
               </div>
               <div class="wt-footer"><div class="wt-narration"></div></div>
             </div>
@@ -1119,33 +1150,31 @@
                       <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--gold)"/>
                     </marker>
                   </defs>
-                  <!-- Step 0: Buffer B(u) with old-context and current-context entries -->
-                  <rect class="wt-step" data-at="0" x="34" y="54" width="302" height="52" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1.1"/>
-                  <rect class="wt-step" data-at="0" x="44" y="64" width="60" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1" opacity="0.55"/>
-                  <rect class="wt-step" data-at="0" x="114" y="64" width="66" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
-                  <rect class="wt-step" data-at="0" x="188" y="64" width="66" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
-                  <rect class="wt-step" data-at="0" x="262" y="64" width="66" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
+                  <!-- Step 0: Buffer B(u) with old-context and current-context experience tuples -->
+                  <rect class="wt-step" data-at="0" x="24" y="54" width="352" height="52" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1.1"/>
+                  <rect class="wt-step" data-at="0" x="32" y="64" width="88" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1" opacity="0.55"/>
+                  <rect class="wt-step" data-at="0" x="132" y="64" width="98" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
+                  <rect class="wt-step" data-at="0" x="264" y="64" width="98" height="32" rx="4.5" fill="var(--diag-bg)" stroke="var(--diag-faint)" stroke-width="1"/>
 
                   <!-- Step 1: Select B_eval(u) matching current context C(u) -->
-                  <rect class="wt-step" data-at="1" x="110" y="60" width="222" height="40" rx="5.5" fill="rgba(var(--gold-rgb),0.10)" stroke="var(--gold)" stroke-width="1.35"/>
-                  <path class="wt-step" data-at="1" d="M 114 111 L 114 117 L 328 117 L 328 111" fill="none" stroke="var(--gold)" stroke-width="1.2"/>
+                  <path class="wt-step" data-at="1" d="M 130 111 L 130 117 L 364 117 L 364 111" fill="none" stroke="var(--gold)" stroke-width="1.2"/>
 
-                  <!-- Step 2: Aggregate into V_hat'(u, C(u)) -->
-                  <line class="wt-step draw-path" data-at="2" x1="340" y1="80" x2="434" y2="80" stroke="var(--gold)" stroke-width="1.55" marker-end="url(#oe-arr-gold)"/>
-                  <rect class="wt-step" data-at="2" x="440" y="49" width="184" height="62" rx="8" fill="rgba(var(--gold-rgb),0.12)" stroke="var(--gold)" stroke-width="1.5"/>
+                  <!-- Step 2: Update V_hat'(u, C(u)) -->
+                  <line class="wt-step draw-path" data-at="2" x1="380" y1="80" x2="452" y2="80" stroke="var(--gold)" stroke-width="1.55" marker-end="url(#oe-arr-gold)"/>
+                  <rect class="wt-step" data-at="2" x="458" y="49" width="176" height="62" rx="8" fill="rgba(var(--gold-rgb),0.12)" stroke="var(--gold)" stroke-width="1.5"/>
                 </svg>
 
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 9.8%; top: 25.5%;">$\mathcal{B}(u)$</div>
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 11.2%; top: 49.4%;">$c_{\mathrm{old}}$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 22.3%; top: 49.4%;">$r_1$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 33.5%; top: 49.4%;">$r_2$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 44.7%; top: 49.4%;">$r_3$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 7.8%; top: 25.5%;">$\mathcal{B}(u)$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 11.5%; top: 49.4%; font-size: 9.8px;">$(c_{\mathrm{old}}, y_0, r_0)$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 27.4%; top: 49.4%; font-size: 9.8px;">$(C(u), y_1, r_1)$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 37.4%; top: 49.4%;">$\cdots$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 47.4%; top: 49.4%; font-size: 9.8px;">$(C(u), y_k, r_k)$</div>
 
-                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 33.5%; top: 83.5%;">$\mathcal{B}_{\mathrm{eval}}(u)$ under $C(u)$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 37.4%; top: 83.5%;">$\mathcal{B}_{\mathrm{eval}}(u)$ under $C(u)$</div>
 
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 58.6%; top: 39.5%;">$e[u]$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 80.6%; top: 41.0%;">$\widehat{V}'(u, C(u))$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="2" style="left: 80.6%; top: 58.5%;">$\frac{1}{|\mathcal{B}_{\mathrm{eval}}|}\!\sum r_j$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 63.0%; top: 39.5%;">$e[u]$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 82.7%; top: 42.5%;">$\widehat{V}'(u, C(u))$</div>
+                <div class="wt-lbl wt-step panel-note" data-at="2" style="left: 82.7%; top: 59.5%; font-size: 10.5px;">value estimate / stats</div>
               </div>
               <div class="wt-footer"><div class="wt-narration"></div></div>
             </div>
@@ -1177,36 +1206,61 @@
                       <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--gold)"/>
                     </marker>
                   </defs>
-                  <!-- Step 0: Existing ancestor path u_0 -> w -> u -->
-                  <rect class="wt-step" data-at="0" x="48" y="84" width="20" height="20" rx="2.2" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.55"/>
-                  <line class="wt-step draw-path" data-at="0" x1="70" y1="94" x2="133" y2="94" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#op-arr-ink)"/>
-                  <rect class="wt-step" data-at="0" x="138" y="84" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
-                  <line class="wt-step draw-path" data-at="0" x1="160" y1="94" x2="223" y2="94" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#op-arr-ink)"/>
-                  <rect class="wt-step" data-at="0" x="228" y="84" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.55"/>
+                  <!-- Step 0: Existing ancestor path u_0 -> w -> u on the tree axis (y = 112) -->
+                  <rect class="wt-step" data-at="0" x="46" y="102" width="20" height="20" rx="2.2" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.55"/>
+                  <line class="wt-step draw-path" data-at="0" x1="68" y1="112" x2="127" y2="112" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#op-arr-ink)"/>
+                  <rect class="wt-step" data-at="0" x="132" y="102" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
+                  <line class="wt-step draw-path" data-at="0" x1="154" y1="112" x2="213" y2="112" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#op-arr-ink)"/>
+                  <rect class="wt-step" data-at="0" x="218" y="102" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.55"/>
 
-                  <!-- Step 1: Ancestor selection S_bar -> synthesizer pi_phi -->
-                  <rect class="wt-step" data-at="1" x="38" y="74" width="220" height="58" rx="7" fill="rgba(var(--gold-rgb),0.06)" stroke="var(--gold)" stroke-width="1.15" stroke-dasharray="4 3"/>
-                  <line class="wt-step draw-dashed" data-at="1" x1="258" y1="86" x2="354" y2="56" stroke="var(--gold)" stroke-width="1.35" stroke-dasharray="4 3" marker-end="url(#op-arr-gold)"/>
-                  <rect class="wt-step" data-at="1" x="360" y="42" width="66" height="28" rx="14" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.4"/>
+                  <!-- Step 1: Ancestor-path bracket -> curved context feed -> neural network pi_phi -->
+                  <path class="wt-step" data-at="1" d="M 46 95 L 46 89 L 238 89 L 238 95" fill="none" stroke="var(--gold)" stroke-width="1.25" stroke-linecap="round"/>
+                  <path class="wt-step draw-dashed" data-at="1" d="M 142 63 Q 224 20 345 44" fill="none" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="2.5 3.5" stroke-linecap="round" marker-end="url(#op-arr-gold)"/>
+                  <!-- 3-layer neural network icon for pi_phi (3 -> 4 -> 2, no bounding box) -->
+                  <g class="wt-step" data-at="1">
+                    <g stroke="var(--gold)" stroke-width="0.85" opacity="0.42">
+                      <!-- Input (x=358) -> Hidden (x=384) -->
+                      <line x1="358" y1="30" x2="384" y2="24"/><line x1="358" y1="30" x2="384" y2="37.3"/><line x1="358" y1="30" x2="384" y2="50.7"/><line x1="358" y1="30" x2="384" y2="64"/>
+                      <line x1="358" y1="44" x2="384" y2="24"/><line x1="358" y1="44" x2="384" y2="37.3"/><line x1="358" y1="44" x2="384" y2="50.7"/><line x1="358" y1="44" x2="384" y2="64"/>
+                      <line x1="358" y1="58" x2="384" y2="24"/><line x1="358" y1="58" x2="384" y2="37.3"/><line x1="358" y1="58" x2="384" y2="50.7"/><line x1="358" y1="58" x2="384" y2="64"/>
+                      <!-- Hidden (x=384) -> Output (x=410) -->
+                      <line x1="384" y1="24" x2="410" y2="36"/><line x1="384" y1="24" x2="410" y2="52"/>
+                      <line x1="384" y1="37.3" x2="410" y2="36"/><line x1="384" y1="37.3" x2="410" y2="52"/>
+                      <line x1="384" y1="50.7" x2="410" y2="36"/><line x1="384" y1="50.7" x2="410" y2="52"/>
+                      <line x1="384" y1="64" x2="410" y2="36"/><line x1="384" y1="64" x2="410" y2="52"/>
+                    </g>
+                    <!-- Input neurons -->
+                    <circle cx="358" cy="30" r="3.2" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="358" cy="44" r="3.2" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="358" cy="58" r="3.2" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <!-- Hidden neurons -->
+                    <circle cx="384" cy="24" r="3.2" fill="rgba(var(--gold-rgb),0.20)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="384" cy="37.3" r="3.2" fill="rgba(var(--gold-rgb),0.20)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="384" cy="50.7" r="3.2" fill="rgba(var(--gold-rgb),0.20)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="384" cy="64" r="3.2" fill="rgba(var(--gold-rgb),0.20)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <!-- Output neurons -->
+                    <circle cx="410" cy="36" r="3.2" fill="rgba(var(--gold-rgb),0.34)" stroke="var(--gold)" stroke-width="1.35"/>
+                    <circle cx="410" cy="52" r="3.2" fill="rgba(var(--gold-rgb),0.34)" stroke="var(--gold)" stroke-width="1.35"/>
+                  </g>
 
-                  <!-- Step 2: New tree edge u -> v and new node v -->
-                  <line class="wt-step draw-dashed" data-at="2" x1="428" y1="56" x2="518" y2="85" stroke="var(--gold)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#op-arr-gold)"/>
-                  <line class="wt-step draw-path" data-at="2" x1="250" y1="94" x2="516" y2="94" stroke="var(--gold)" stroke-width="1.65" marker-end="url(#op-arr-gold)"/>
-                  <rect class="wt-step" data-at="2" x="519" y="79" width="30" height="30" rx="5" fill="rgba(var(--gold-rgb),0.14)" stroke="var(--gold)" stroke-width="1.2"/>
-                  <rect class="wt-step" data-at="2" x="524" y="84" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--gold)" stroke-width="1.6"/>
+                  <!-- Step 2: Dotted sampling arc from NN -> new node v, plus solid tree edge u -> v -->
+                  <path class="wt-step draw-dashed" data-at="2" d="M 421 44 Q 512 40 542 96" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="2.5 3.5" stroke-linecap="round" marker-end="url(#op-arr-gold)"/>
+                  <line class="wt-step draw-path" data-at="2" x1="240" y1="112" x2="527" y2="112" stroke="var(--gold)" stroke-width="1.75" marker-end="url(#op-arr-gold)"/>
+                  <rect class="wt-step" data-at="2" x="532" y="102" width="20" height="20" rx="2.2" fill="var(--diag-syn-fill)" stroke="var(--gold)" stroke-width="1.6"/>
                 </svg>
 
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 8.8%; top: 74.5%;">$u_0$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 22.4%; top: 74.5%;">$w$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 36.1%; top: 74.5%;">$u$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 8.5%; top: 84.5%;">$u_0$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 21.5%; top: 84.5%;">$w$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 34.5%; top: 84.5%;">$u$</div>
 
-                <div class="wt-lbl wt-step math-xs-muted" data-at="1" style="left: 22.4%; top: 38.0%;">$\mathrm{anc}(u) \cup \{u\}$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 46.2%; top: 37.0%;">$\bar{\mathcal{S}}$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 59.5%; top: 34.6%;">$\pi_\phi$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="1" style="left: 21.5%; top: 47.0%;">$\mathrm{anc}(u) \cup \{u\}$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 38.8%; top: 15.5%;">$\bar{\mathcal{S}}$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 58.2%; top: 49.5%;">$\pi_\phi$</div>
 
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 58.2%; top: 69.5%;">$p_{\bar{\mathcal{S}}}[u \to v]$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 80.9%; top: 41.5%;">$v$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="2" style="left: 82.8%; top: 76.5%;">$(x_v,\, C'(v))$</div>
+                <div class="wt-lbl wt-step round-tag gold" data-at="2" style="left: 74.2%; top: 24.5%;">sample</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 57.9%; top: 82.5%;">$p_{\bar{\mathcal{S}}}[u \to v]$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 87.6%; top: 69.0%;">$v$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="2" style="left: 82.1%; top: 87.5%;">$(x_v,\, C'(v))$</div>
               </div>
               <div class="wt-footer"><div class="wt-narration"></div></div>
             </div>
@@ -1219,10 +1273,9 @@
               <span class="wt-op-tag">Modifies $C(u)$</span>
               <div class="wt-controls">
                 <div class="wt-dots" role="tablist" aria-label="Contextual backup animation step">
-                  <button class="wt-dot" data-go="0" aria-label="Step 1: Source nodes M and buffers" type="button"></button>
-                  <button class="wt-dot" data-go="1" aria-label="Step 2: Select experiences via S" type="button"></button>
-                  <button class="wt-dot" data-go="2" aria-label="Step 3: Update C(u) in place via oplus" type="button"></button>
-                  <button class="wt-dot" data-go="3" aria-label="Step 4: Full operator overview" type="button"></button>
+                  <button class="wt-dot" data-go="0" aria-label="Scene 1: State at node u before backup" type="button"></button>
+                  <button class="wt-dot" data-go="1" aria-label="Scene 2: Select experiences from source set M" type="button"></button>
+                  <button class="wt-dot" data-go="2" aria-label="Scene 3: Update C(u) in place via oplus" type="button"></button>
                 </div>
                 <button class="wt-toggle" aria-label="Pause animation" type="button">
                   <svg class="wt-toggle-icon" viewBox="0 0 10 10"><rect x="1.5" y="1" width="2.4" height="8"/><rect x="6.1" y="1" width="2.4" height="8"/></svg>
@@ -1234,52 +1287,84 @@
                     <marker id="oc-arr-soft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
                       <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--diag-stroke-soft)"/>
                     </marker>
+                    <marker id="oc-arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                      <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--diag-stroke)"/>
+                    </marker>
                     <marker id="oc-arr-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
                       <path d="M 1.5 2 L 8.5 5 L 1.5 8 z" fill="var(--gold)"/>
                     </marker>
                   </defs>
-                  <!-- Step 0: Source nodes M and target node u -->
-                  <rect class="wt-step" data-at="0" x="42" y="42" width="150" height="94" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1" stroke-dasharray="4 3"/>
-                  <rect class="wt-step" data-at="0" x="68" y="54" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
-                  <line class="wt-step" data-at="0" x1="88" y1="61" x2="144" y2="55" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
-                  <line class="wt-step" data-at="0" x1="88" y1="65" x2="144" y2="71" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
-                  <circle class="wt-step" data-at="0" cx="152" cy="54" r="4.2" fill="var(--diag-dot-hi)"/>
-                  <circle class="wt-step" data-at="0" cx="152" cy="72" r="4.2" fill="var(--diag-dot-lo)" stroke="var(--diag-mid)" stroke-width="1"/>
 
-                  <rect class="wt-step" data-at="0" x="68" y="102" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
-                  <line class="wt-step" data-at="0" x1="88" y1="109" x2="144" y2="103" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
-                  <line class="wt-step" data-at="0" x1="88" y1="113" x2="144" y2="119" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
-                  <circle class="wt-step" data-at="0" cx="152" cy="102" r="4.2" fill="var(--diag-dot-lo)" stroke="var(--diag-mid)" stroke-width="1"/>
-                  <circle class="wt-step" data-at="0" cx="152" cy="120" r="4.2" fill="var(--diag-dot-hi)"/>
+                  <!-- Scene 1 (cur = 0): State of node u BEFORE contextual backup -->
+                  <g class="wt-step" data-at="0" data-until="0">
+                    <rect x="152" y="82" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.6"/>
+                    <line x1="183" y1="89" x2="183" y2="97" stroke="var(--diag-stroke)" stroke-width="1.35" stroke-linecap="round"/>
+                    <line x1="183" y1="93" x2="203" y2="93" stroke="var(--diag-stroke)" stroke-width="1.35" marker-end="url(#oc-arr-ink)"/>
+                    <path d="M 226 42 C 218 42, 218 48, 218 56 L 218 82 C 218 89, 215 93, 210 93 C 215 93, 218 97, 218 104 L 218 130 C 218 138, 218 144, 226 144" fill="none" stroke="var(--diag-stroke-soft)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </g>
 
-                  <rect class="wt-step" data-at="0" x="444" y="76" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.6"/>
+                  <!-- Scene 2 (cur = 1): Select experiences from source set M via S -->
+                  <g class="wt-step" data-at="1" data-until="1">
+                    <rect x="74" y="40" width="166" height="90" rx="7" fill="var(--diag-syn-fill-soft)" stroke="var(--diag-faint)" stroke-width="1" stroke-dasharray="4 3"/>
+                    <rect x="104" y="52" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
+                    <line x1="124" y1="59" x2="188" y2="53" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
+                    <line x1="124" y1="63" x2="188" y2="69" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
+                    <circle cx="198" cy="52" r="5" fill="var(--gold)"/>
+                    <circle cx="198" cy="70" r="4" fill="var(--diag-dot-lo)" stroke="var(--diag-mid)" stroke-width="1"/>
 
-                  <!-- Step 1: Select experiences from M via S -->
-                  <circle class="wt-step" data-at="1" cx="152" cy="54" r="5.2" fill="var(--gold)"/>
-                  <circle class="wt-step" data-at="1" cx="152" cy="120" r="5.2" fill="var(--gold)"/>
-                  <line class="wt-step draw-dashed" data-at="1" x1="160" y1="54" x2="250" y2="83" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oc-arr-gold)"/>
-                  <line class="wt-step draw-dashed" data-at="1" x1="160" y1="120" x2="250" y2="91" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oc-arr-gold)"/>
-                  <rect class="wt-step" data-at="1" x="256" y="73" width="42" height="28" rx="14" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.45"/>
+                    <rect x="104" y="98" width="18" height="18" rx="2" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.45"/>
+                    <line x1="124" y1="105" x2="188" y2="99" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
+                    <line x1="124" y1="109" x2="188" y2="115" stroke="var(--diag-stroke-soft)" stroke-width="1.2" marker-end="url(#oc-arr-soft)"/>
+                    <circle cx="198" cy="98" r="4" fill="var(--diag-dot-lo)" stroke="var(--diag-mid)" stroke-width="1"/>
+                    <circle cx="198" cy="116" r="5" fill="var(--gold)"/>
 
-                  <!-- Step 2: Merge via oplus and update C'(u) in place -->
-                  <line class="wt-step draw-dashed" data-at="2" x1="300" y1="87" x2="346" y2="87" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#oc-arr-gold)"/>
-                  <circle class="wt-step" data-at="2" cx="366" cy="87" r="14" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.45"/>
-                  <line class="wt-step draw-dashed" data-at="2" x1="382" y1="87" x2="439" y2="87" stroke="var(--gold)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oc-arr-gold)"/>
-                  <rect class="wt-step" data-at="2" x="444" y="76" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.75"/>
-                  <line class="wt-step draw-path" data-at="2" x1="468" y1="87" x2="494" y2="87" stroke="var(--gold)" stroke-width="1.4" marker-end="url(#oc-arr-gold)"/>
-                  <rect class="wt-step" data-at="2" x="498" y="69" width="134" height="36" rx="6" fill="rgba(var(--gold-rgb),0.14)" stroke="var(--gold)" stroke-width="1.4"/>
+                    <!-- Clean mathematical mapping arrow S -->
+                    <line x1="258" y1="85" x2="352" y2="85" stroke="var(--gold)" stroke-width="1.6" marker-end="url(#oc-arr-gold)"/>
+                  </g>
+
+                  <!-- Scene 3 (cur = 2): Node u AFTER backup (same coordinates, C(u) updated in place) -->
+                  <g class="wt-step" data-at="2" data-until="2">
+                    <rect x="152" y="82" width="22" height="22" rx="2.4" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.7"/>
+                    <line x1="183" y1="89" x2="183" y2="97" stroke="var(--gold)" stroke-width="1.4" stroke-linecap="round"/>
+                    <line x1="183" y1="93" x2="203" y2="93" stroke="var(--gold)" stroke-width="1.4" marker-end="url(#oc-arr-gold)"/>
+                    <path d="M 226 42 C 218 42, 218 48, 218 56 L 218 82 C 218 89, 215 93, 210 93 C 215 93, 218 97, 218 104 L 218 130 C 218 138, 218 144, 226 144" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </g>
                 </svg>
 
-                <div class="wt-lbl wt-step math-xs-muted" data-at="0" style="left: 17.7%; top: 92.2%;">Source set $M \subseteq \mathcal{T}$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 8.2%; top: 38.9%;">$v_1$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 8.2%; top: 68.5%;">$v_2$</div>
-                <div class="wt-lbl wt-step math-xs" data-at="0" style="left: 68.9%; top: 37.5%;">$u,\, C(u)$</div>
+                <!-- Scene 1 labels: BEFORE -->
+                <div class="wt-lbl wt-step round-tag" data-at="0" data-until="0" style="left: 50.0%; top: 14.5%;">Before $c_{\mathcal{S}}[u; M]$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="0" data-until="0" style="left: 24.7%; top: 73.5%;">$u$</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="0" data-until="0" style="left: 36.2%; top: 32.7%;">$x_u$</div>
+                <div class="wt-lbl wt-step panel-note align-left" data-at="0" data-until="0" style="left: 47.0%; top: 32.7%;">problem at $u$</div>
+                <div class="wt-lbl wt-step math-sm align-left" data-at="0" data-until="0" style="left: 36.2%; top: 49.4%;">$C(u)$</div>
+                <div class="wt-lbl wt-step panel-note align-left" data-at="0" data-until="0" style="left: 47.0%; top: 49.4%;">current conditioning context</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="0" data-until="0" style="left: 36.2%; top: 66.0%;">$\mathcal{B}(u)$</div>
+                <div class="wt-lbl wt-step panel-note align-left" data-at="0" data-until="0" style="left: 47.0%; top: 66.0%;">experience buffer</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="0" data-until="0" style="left: 36.2%; top: 82.7%;">$\widehat{V}(u, \cdot)$</div>
+                <div class="wt-lbl wt-step panel-note align-left" data-at="0" data-until="0" style="left: 47.0%; top: 82.7%;">evaluation statistics</div>
 
-                <div class="wt-lbl wt-step math-gold" data-at="1" style="left: 42.0%; top: 53.7%;">$\mathcal{S}$</div>
+                <!-- Scene 2 labels: SELECT -->
+                <div class="wt-lbl wt-step round-tag gold" data-at="1" data-until="1" style="left: 50.0%; top: 14.5%;">1. Select from source nodes $M$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="1" data-until="1" style="left: 13.8%; top: 37.7%;">$v_1$</div>
+                <div class="wt-lbl wt-step math-xs" data-at="1" data-until="1" style="left: 13.8%; top: 66.0%;">$v_2$</div>
+                <div class="wt-lbl wt-step math-xs-muted" data-at="1" data-until="1" style="left: 23.8%; top: 89.5%;">Source set $M \subseteq \mathcal{T}$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" data-until="1" style="left: 46.2%; top: 42.5%;">$\mathcal{S}$</div>
+                <div class="wt-lbl wt-step math-gold" data-at="1" data-until="1" style="left: 73.5%; top: 44.5%;">$\mathcal{S}\!\bigl(((x_v, \mathcal{B}(v)))_{v \in M}\bigr)$</div>
+                <div class="wt-lbl wt-step panel-note" data-at="1" data-until="1" style="left: 73.5%; top: 67.5%; white-space: normal; width: 220px; text-align: center; line-height: 1.4;">Selected experiences to put into the context of node $u$</div>
 
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 55.5%; top: 53.7%;">$\oplus$</div>
-                <div class="wt-lbl wt-step math-gold" data-at="2" style="left: 85.6%; top: 53.7%;">$C'(u) = C(u) \oplus \mathcal{S}$</div>
-                <div class="wt-lbl wt-step math-xs-muted" data-at="2" style="left: 85.6%; top: 76.0%;">$\mathcal{B}(u),\, \widehat{V}$ preserved</div>
+                <!-- Scene 3 labels: AFTER (in-place update) -->
+                <div class="wt-lbl wt-step round-tag gold" data-at="2" data-until="2" style="left: 50.0%; top: 14.5%;">2. Update $C(u)$ in place</div>
+                <div class="wt-lbl wt-step math-gold" data-at="2" data-until="2" style="left: 24.7%; top: 73.5%;">$u$</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="2" data-until="2" style="left: 36.2%; top: 32.7%;">$x_u$</div>
+                <div class="wt-lbl wt-step panel-note align-left is-dim" data-at="2" data-until="2" style="left: 47.0%; top: 32.7%;">problem at $u$</div>
+                <div class="wt-lbl wt-step tag-unchanged align-left" data-at="2" data-until="2" style="left: 66.5%; top: 32.7%;">(Unchanged)</div>
+                <div class="wt-lbl wt-step math-gold align-left" data-at="2" data-until="2" style="left: 36.2%; top: 49.4%;">$C'(u) = C(u) \oplus \mathcal{S}\!\bigl(((x_v, \mathcal{B}(v)))_{v \in M}\bigr)$</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="2" data-until="2" style="left: 36.2%; top: 66.0%;">$\mathcal{B}(u)$</div>
+                <div class="wt-lbl wt-step panel-note align-left is-dim" data-at="2" data-until="2" style="left: 47.0%; top: 66.0%;">experience buffer</div>
+                <div class="wt-lbl wt-step tag-unchanged align-left" data-at="2" data-until="2" style="left: 66.5%; top: 66.0%;">(Unchanged)</div>
+                <div class="wt-lbl wt-step math-xs-muted align-left" data-at="2" data-until="2" style="left: 36.2%; top: 82.7%;">$\widehat{V}(u, \cdot)$</div>
+                <div class="wt-lbl wt-step panel-note align-left is-dim" data-at="2" data-until="2" style="left: 47.0%; top: 82.7%;">evaluation statistics</div>
+                <div class="wt-lbl wt-step tag-unchanged align-left" data-at="2" data-until="2" style="left: 66.5%; top: 82.7%;">(Unchanged)</div>
               </div>
               <div class="wt-footer"><div class="wt-narration"></div></div>
             </div>
@@ -1639,7 +1724,6 @@
                   <circle cx="580" cy="105" r="1.6"/>
                 </g>
                 <line class="wt-step draw-dashed" data-at="4" x1="588" y1="105" x2="614" y2="105" stroke="var(--gold)" stroke-width="1.55" stroke-dasharray="4 3" marker-end="url(#g-arr-gold)"/>
-                <rect class="wt-step" data-at="4" x="614" y="92" width="26" height="26" rx="4" fill="rgba(var(--gold-rgb),0.14)" stroke="var(--gold)" stroke-width="1.1"/>
                 <rect class="wt-step" data-at="4" x="618" y="96" width="18" height="18" rx="2" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.75"/>
                 <line class="wt-step draw-path" data-at="4" x1="627" y1="116" x2="617" y2="148" stroke="var(--diag-stroke)" stroke-width="1.2" marker-end="url(#g-arr-ink)"/>
                 <line class="wt-step draw-path" data-at="4" x1="627" y1="116" x2="637" y2="148" stroke="var(--diag-stroke)" stroke-width="1.2" marker-end="url(#g-arr-ink)"/>
@@ -1733,6 +1817,13 @@
           <em>Simulation-based search.</em>
           In Proceedings of the International Congress of Mathematicians 2022, Vol. 6, pp. 4800&ndash;4819, EMS Press, 2023.
           <a href="https://doi.org/10.4171/ICM2022/180" target="_blank" rel="noopener">doi:10.4171/ICM2022/180</a>.
+        </li>
+        <li id="ref-Sut90">
+          <span class="ref-tag">[Sut90]</span>
+          Richard S. Sutton.
+          <em>Integrated architectures for learning, planning, and reacting based on approximating dynamic programming.</em>
+          In Proceedings of the Seventh International Conference on Machine Learning (ICML), pp. 216&ndash;224, Morgan Kaufmann, 1990.
+          <a href="https://doi.org/10.1016/B978-1-55860-141-3.50030-4" target="_blank" rel="noopener">doi:10.1016/B978-1-55860-141-3.50030-4</a>.
         </li>
         <li id="ref-SWZ24">
           <span class="ref-tag">[SWZ+24]</span>
@@ -1904,6 +1995,7 @@
       bar.appendChild(ctrlEl);
     }
     const items = [...box.querySelectorAll('.wt-step')];
+    const expanders = [...box.querySelectorAll('[data-expand-at]')];
     const dots = [...box.querySelectorAll('.wt-dot')];
     const footer = box.querySelector('.wt-footer');
     const narr = box.querySelector('.wt-narration');
@@ -1955,7 +2047,11 @@
       cur = (i + steps.length) % steps.length;
       items.forEach(el => {
         const at = Number(el.dataset.at);
-        el.classList.toggle('shown', at <= cur);
+        const until = el.dataset.until !== undefined ? Number(el.dataset.until) : Infinity;
+        el.classList.toggle('shown', at <= cur && cur <= until);
+      });
+      expanders.forEach(el => {
+        el.classList.toggle('expanded', cur >= Number(el.dataset.expandAt));
       });
       dots.forEach((d, idx) => d.classList.toggle('active', idx === cur));
       narr.style.opacity = '0';
@@ -2008,15 +2104,7 @@
         const stateLegendHTML = `<div class="wt-legend" role="list" aria-label="Search state legend">
           <span class="wt-leg-item" role="listitem">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="1.6" fill="var(--diag-bg)" stroke="var(--diag-ink)" stroke-width="1.5"/></svg>
-            <span>Root target $u_0$</span>
-          </span>
-          <span class="wt-leg-item" role="listitem">
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="1.6" fill="var(--diag-syn-fill)" stroke="var(--diag-ink)" stroke-width="1.5"/></svg>
-            <span>Synthetic node $v \\in \\mathcal{T}$</span>
-          </span>
-          <span class="wt-leg-item" role="listitem">
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="2.4" fill="var(--diag-bg)" stroke="var(--gold)" stroke-width="1.5"/></svg>
-            <span>Node state $(C, \\mathcal{B}, \\widehat{V})$</span>
+            <span>Problem node $v \\in \\mathcal{T}$</span>
           </span>
           <span class="wt-leg-item" role="listitem">
             <span class="wt-leg-sym">$\\pi_\\theta$</span>
@@ -2047,7 +2135,7 @@
         initWalkthrough('op-anim-e', [
           { ms: 2200, text: 'Inspect the experience buffer $\\mathcal{B}(u)$, which may hold rollouts collected under earlier contexts.' },
           { ms: 2500, text: 'Select the evaluation subset $\\mathcal{B}_{\\mathrm{eval}}(u) \\subseteq \\mathcal{B}(u)$ collected under the current context $C(u)$.' },
-          { ms: 2700, text: 'Aggregate those rewards (e.g. Monte Carlo mean) to update $\\widehat{V}\'(u, C(u))$ locally.' },
+          { ms: 2700, text: 'Use those experiences to update $\\widehat{V}\'(u, C(u))$ locally (e.g., Monte Carlo mean, Bellman backup, or variance stats).' },
           { ms: 4200, text: 'Full evaluation step: $e[u]$ refreshes $\\widehat{V}\'(u, C(u))$ from $\\mathcal{B}_{\\mathrm{eval}}(u)$ without altering buffers or contexts.' },
         ]);
 
@@ -2059,10 +2147,9 @@
         ]);
 
         initWalkthrough('op-anim-c', [
-          { ms: 2200, text: 'Given source nodes $M \\subseteq \\mathcal{T}$ with collected buffers $\\mathcal{B}(v)$ and a target node $u$ with context $C(u)$.' },
-          { ms: 2600, text: 'Selector $\\mathcal{S}$ extracts informative concrete experiences from the buffers of source nodes in $M$.' },
-          { ms: 2800, text: 'Merge the selected experiences via $\\oplus$ to update $C(u) \\mapsto C\'(u)$ in place, preserving $\\mathcal{B}(u)$ and $\\widehat{V}$.' },
-          { ms: 4200, text: 'Full backup step: $c_{\\mathcal{S}}[u; M]$ updates $C\'(u) = C(u) \\oplus \\mathcal{S}(((x_v, \\mathcal{B}(v)))_{v \\in M})$ locally at $u$.' },
+          { ms: 2600, text: 'Before $c_{\\mathcal{S}}[u; M]$ is applied, node $u$ holds its current conditioning context $C(u)$ alongside $x_u$, $\\mathcal{B}(u)$, and $\\widehat{V}(u, \\cdot)$.' },
+          { ms: 3000, text: 'Selector $\\mathcal{S}$ reads the buffers of the source nodes $M \\subseteq \\mathcal{T}$ and extracts a subset of concrete experiences.' },
+          { ms: 4200, text: 'Node $u$&rsquo;s context is updated in place via $\\oplus$: $C\'(u) = C(u) \\oplus \\mathcal{S}(((x_v, \\mathcal{B}(v)))_{v \\in M})$, leaving $x_u$, $\\mathcal{B}(u)$, and $\\widehat{V}$ unchanged.' },
         ]);
 
         const diagramLegendHTML = `<div class="wt-legend" role="list" aria-label="Diagram legend">
