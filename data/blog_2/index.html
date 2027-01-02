@@ -86,7 +86,7 @@
     position: absolute; inset: 0; z-index: 2;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     text-align: center;
-    padding: 0 28px clamp(44px, 7vh, 84px);
+    padding: 0 28px clamp(52px, 8.5vh, 98px);
     will-change: transform, opacity;
     text-shadow: 0 2px 26px rgba(0, 6, 16, .88);
   }
@@ -631,22 +631,39 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
   }
 
-  /* ---------- light / dark theme toggle pill (below hero, top-right of page) ---------- */
-  .theme-toggle {
+  /* ---------- top-right page action bar (below hero, right-aligned) ---------- */
+  .page-actions {
     position: absolute; top: 28px; right: 40px; z-index: 20;
-    display: inline-flex; align-items: center; gap: 7px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .page-actions-sep {
+    width: 1px; height: 16px; background: var(--line); margin: 0 2px; flex: none;
+  }
+  .page-pill,
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 13px; border-radius: 999px;
     border: 1px solid rgba(244, 241, 234, .2);
     background: rgba(255, 255, 255, .04); color: var(--ink);
     font: 500 .78rem/1 var(--sans); letter-spacing: .02em;
+    text-decoration: none;
     cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .2s;
   }
+  .page-pill:hover,
   .theme-toggle:hover {
     border-color: rgba(244, 241, 234, .48); background: rgba(255, 255, 255, .09);
     transform: translateY(-1px);
   }
+  .page-pill:focus-visible,
   .theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .page-pill svg { width: 13.5px; height: 13.5px; flex: none; }
   .theme-toggle svg { width: 14px; height: 14px; flex: none; }
+  .page-pill-primary {
+    background: rgba(244, 241, 234, .92); border-color: transparent; color: #10131c;
+  }
+  .page-pill-primary:hover {
+    background: #ffffff; border-color: transparent; color: #0a0c12;
+  }
 
   /* ---------- light mode: Blog II palette (#faf9f5 + #141413 + #024157) ---------- */
   html[data-theme="light"] {
@@ -682,8 +699,12 @@
       radial-gradient(ellipse 62% 34% at 50% 74%, rgba(0, 6, 16, .52), rgba(0, 6, 16, .12) 68%, rgba(0, 6, 16, 0) 90%),
       linear-gradient(to bottom, rgba(0, 6, 16, .22) 0%, rgba(0, 6, 16, 0) 24%, rgba(0, 0, 0, 0) 74%, rgba(4, 10, 18, .72) 100%);
   }
+  html[data-theme="light"] .page-pill,
   html[data-theme="light"] .theme-toggle { background: #f5f4ed; border-color: #c2c0b6; color: #141413; }
+  html[data-theme="light"] .page-pill:hover,
   html[data-theme="light"] .theme-toggle:hover { background: #ffffff; border-color: #024157; color: #024157; }
+  html[data-theme="light"] .page-pill-primary { background: #141413; border-color: #141413; color: #faf9f5; }
+  html[data-theme="light"] .page-pill-primary:hover { background: #024157; border-color: #024157; color: #ffffff; }
   html[data-theme="light"] .toc-label { color: #73726c; }
   html[data-theme="light"] .toc a { color: #5e5d59; border-left-color: #dedcd1; }
   html[data-theme="light"] .toc a:hover,
@@ -730,10 +751,12 @@
 
   @media (max-width: 1240px) {
     .page { grid-template-columns: 210px minmax(0, 680px); column-gap: 52px; padding: 96px 32px 140px; }
+    .page-actions { right: 32px; }
   }
   @media (max-width: 760px) {
     .hero { height: 94vh; min-height: 540px; }
     .page { grid-template-columns: 160px minmax(0, 1fr); column-gap: 28px; padding: 80px 20px 120px; }
+    .page-actions { top: 22px; right: 20px; gap: 6px; }
     .toc a { font-size: .86rem; gap: 8px; padding-left: 10px; }
     .toc ol ol a { padding-left: 20px; font-size: .82rem; }
     .doc { font-size: 1rem; line-height: 1.72; }
@@ -795,14 +818,21 @@
     .page {
       grid-template-columns: minmax(0, 1fr);
       justify-content: stretch;
-      row-gap: 28px;
-      padding: 68px 18px 100px;
+      row-gap: 24px;
+      padding: 20px 18px 100px;
     }
+    .page-actions {
+      position: static;
+      grid-column: 1;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .page-pill, .theme-toggle { padding: 6px 11px; font-size: .75rem; }
     .doc { grid-column: 1; min-width: 0; }
     .toc { position: static; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
     .doc section { padding-bottom: 44px; }
     .doc section.sub { margin-top: 38px; }
-    .theme-toggle { top: 18px; right: 18px; }
     .doc ol.op-list { margin-left: 1.25em; }
     .walkthrough.wt-mini {
       margin: 12px 0 4px -1.25em;
@@ -852,17 +882,6 @@
     </div>
     <p class="affiliation">Stanford University &middot; December 23, 2026</p>
     <p class="lead-note"><span class="dagger">&dagger;</span>Project co-leads</p>
-    <div class="rule"></div>
-    <div class="links">
-      <a class="btn btn-solid" href="https://github.com/Jubayer-Hamid/scatteral-rl-papers/blob/main/scatteral-rl-discovery/scatteral-rl.pdf" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.2 8h4.6M6.2 10.5h4.6"/></svg>
-        Paper
-      </a>
-      <a class="btn btn-ghost" href="https://ifdita-hasan.github.io/blog_1/index.html">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
-        Blog Part I
-      </a>
-    </div>
   </div>
 
   <div class="hero-masthead" aria-label="Blog post authorship">
@@ -872,11 +891,22 @@
 </section>
 
 <div class="page" id="more">
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode">
-    <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.55 1.55M17.52 17.52l1.55 1.55M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.55-1.55M17.52 6.48l1.55-1.55"/></svg>
-    <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
-    <span id="theme-toggle-lbl">Light</span>
-  </button>
+  <div class="page-actions" aria-label="Page links and appearance">
+    <a class="page-pill page-pill-primary" href="https://github.com/Jubayer-Hamid/scatteral-rl-papers/blob/main/scatteral-rl-discovery/scatteral-rl.pdf" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.2 8h4.6M6.2 10.5h4.6"/></svg>
+      Paper
+    </a>
+    <a class="page-pill" href="https://ifdita-hasan.github.io/blog_1/index.html">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
+      Blog Part I
+    </a>
+    <span class="page-actions-sep" aria-hidden="true"></span>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode">
+      <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.55 1.55M17.52 17.52l1.55 1.55M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.55-1.55M17.52 6.48l1.55-1.55"/></svg>
+      <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+      <span id="theme-toggle-lbl">Light</span>
+    </button>
+  </div>
 
   <aside class="toc" aria-label="Contents">
     <p class="toc-label">Contents</p>
